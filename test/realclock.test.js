@@ -57,12 +57,15 @@ async function bench(t, { speed, status = () => 202, config }) {
   return { app, clock, requests };
 }
 
+/** Simulated time a send may wait: far above any real delay of a slow runner at these speeds. */
+const BUDGET = 6 * 60 * 60_000;
+
 /** Tries a send every `step` simulated ms until one is accepted; resolves its time. */
 async function firstAccepted({ app, clock }, step, limit) {
   const start = clock.monotonic();
   while (clock.monotonic() - start < limit) {
     const at = clock.monotonic();
-    const out = await app.send({ text: 'x', budget: 55_000 }).catch(() => undefined);
+    const out = await app.send({ text: 'x', budget: BUDGET }).catch(() => undefined);
     if (out?.accepted) return at;
     await clock.sleep(step);
   }
@@ -75,7 +78,9 @@ test('real clock: the pause after a 5xx lasts 60 s, never less', async (t) => {
     status: (n) => (n === 1 ? 503 : 202),
     config: { api_key: KEY, sender: 'Home', recipients: '+33612345678' },
   });
-  await b.app.send({ text: 'x', budget: 55_000 });
+  const first = await b.app.send({ text: 'x', budget: BUDGET });
+  assert.equal(first.accepted + first.notSent + first.uncertain, 1, 'the first send was tried');
+  assert.equal(b.requests.length, 1, 'the first request left');
   const failedAt = b.requests[0].at;
   const at = await firstAccepted(b, 2_000, 200_000);
   const gap = at - failedAt;
@@ -94,7 +99,9 @@ test('real clock: the daily cap frees a slot 24 hours after the send; nothing af
       max_sms_per_day: 1,
     },
   });
-  await b.app.send({ text: 'x', budget: 55_000 });
+  const first = await b.app.send({ text: 'x', budget: BUDGET });
+  assert.equal(first.accepted, 1, JSON.stringify(first));
+  assert.equal(b.app.sends.length, 1, 'the first send was reserved');
   // The cap counts a send from the moment it is reserved (before its request
   // leaves), so the gap is measured between the two reservations: the server's
   // receipt times carry the request latencies, sped up 9600 times.

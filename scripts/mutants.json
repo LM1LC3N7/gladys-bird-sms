@@ -352,5 +352,17 @@
     "file": "src/http.js",
     "from": "const detail = [errorCode(error?.code), name].filter(Boolean).join(' ') || undefined;",
     "to": "const detail = error?.message;"
+  },
+  {
+    "name": "http: a 429 gives its slot back",
+    "file": "src/http.js",
+    "from": "      status,\n      sent: unknown,\n      retryAfter",
+    "to": "      status,\n      retryAfter"
+  },
+  {
+    "name": "text: a character straddles two parts",
+    "file": "src/text.js",
+    "from": "if (used + cost > limit.part) {",
+    "to": "if (used + cost > limit.part + 1) {"
   }
 ]

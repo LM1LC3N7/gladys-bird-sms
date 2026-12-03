@@ -94,8 +94,8 @@ request and the two `/data` writes around it) is not tried.
   the one the module computes; when Bird announces more in its answer (`segments.count`), the count is
   raised afterwards. A message is counted and written to `/data` before its request leaves; it is
   given back only when Bird surely did not take it: an error Bird documents as a refusal at request
-  time (400, 401, 402, 403, 404, 421, 422, 429), server not found, connection refused. Any other 4xx
-  error (408, 409, 413, 418…) counts as "may have left". A restart therefore does not reset the count.
+  time (400, 401, 402, 403, 404, 421, 422), server not found, connection refused. Any other 4xx
+  error (408, 409, 413, 418…) and a 429 (Bird does not say the message was left unprocessed) count as "may have left". A restart therefore does not reset the count.
   At start, a send waits for `/data` to be read (3 seconds at most); a damaged entry of `/data` counts
   as a message sent at that moment. When `/data` is unreadable, too slow, or cannot be written (the
   status says so in each case), a spare budget counted in memory applies: 2 SMS parts per 24 hours at

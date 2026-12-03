@@ -38,9 +38,11 @@
 - A 2xx is "taken" with `status` in accepted / queued / scheduled / sending / sent / delivered; any other
   status (`rejected`, `failed`, unknown) or an answer that does not read is "may have left": counted,
   never sent again.
-- Certain refusals (slot given back): 400, 401, 402, 403, 404, 421, 422 and 429, from Bird's error
-  table ("rejected at request time"). Any other 4xx (408, 409 `RequestInProgress`, 413, 418, 499…) is
-  "may have left".
+- Certain refusals (slot given back): 400, 401, 402, 403, 404, 421 and 422, from Bird's error
+  table ("rejected at request time") or deduced (400, 401, 404, 421 happen before any processing).
+  Any other 4xx (408, 409 `RequestInProgress`, 413, 418, 499…) and a 429 are "may have left": counted,
+  never sent again (the 429 still pauses, `Retry-After` followed). A 503 `E01033 IdempotencyUnavailable`
+  is documented as not run but treated as "may have left" (the safe side, on purpose).
 - Error names read from the documented 422s: `SMSDestinationNotEnabled` (country),
   `SMSDestinationDailySpendExceeded` (spend limit, stops the next recipients), `SMSUnsupportedFeature`.
   Logs carry `error.code` (`E\d{5}`) and `error.name` only, never `message`.
@@ -61,11 +63,20 @@
 - [ ] The error names of a 401, 402, 403 and 422 of a send (only the three 422 names above are read).
 - [ ] Whether `GET /v1/sms/messages` takes `limit` (the guide names `reference` and other filters, not
       the page size): an unknown parameter could be a 400, shown as "refused by Bird".
-- [ ] Whether a 429 of a send is certain to be unprocessed (the rate-limit guide says an exhausted
-      policy answers 429; abuse or supplier protections can too).
+- [ ] Whether a 429 of a send can be treated as unprocessed (the guide says abuse or supplier
+      protections can answer it too: kept as "may have left" for now).
+- [ ] 400, 401, 404 and 421 are deduced as refused before processing (the errors page gives their
+      meaning, not whether the request was processed).
 - [ ] The numeric `sms_send` limit of the pay-as-you-go plan (not published in the guide).
 - [ ] Whether Bird cuts a text in its own way (12 segments at most, `smart_encoding` off here): the cap
       is raised only by Bird's `segments.count`.
+
+## Next patch
+
+- [ ] Short codes (`24680`, digits only) are accepted by Bird as `from` but refused here (`bad_sender`,
+      "at least one letter"): a prudent choice, to open if asked.
+- [ ] A mutant on the 24 h window measured with the real clock (`realclock.test.js` is outside the
+      mutants because of its duration; mutant 1 already kills a halved window).
 
 ## Ideas
 

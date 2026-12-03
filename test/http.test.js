@@ -60,7 +60,7 @@ test('each status says whether the message may have left', async () => {
     [json({}, 404), 'http', 'no'],
     [json({}, 421), 'region', 'no'],
     [json({}, 422), 'invalid', 'no'],
-    [json({}, 429), 'rate_limited', 'no'],
+    [json({}, 429), 'rate_limited', 'maybe'],
     [birdError(422, 'SMSDestinationNotEnabled'), 'country', 'no'],
     [birdError(422, 'SMSDestinationDailySpendExceeded'), 'spend_limit', 'no'],
     [birdError(422, 'SMSUnsupportedFeature'), 'invalid', 'no'],

@@ -99,8 +99,9 @@ secondes (la requête et les deux écritures de `/data` autour) n'est pas essay�
   destinataire compte). Le nombre de parties est celui que calcule le module ; quand Bird en annonce
   plus dans sa réponse (`segments.count`), le compte est relevé ensuite. Un message est compté et écrit
   dans `/data` avant que sa requête parte ; il n'est rendu que si Bird ne l'a sûrement pas pris : une
-  erreur que Bird documente comme un refus à la requête (400, 401, 402, 403, 404, 421, 422, 429),
-  serveur introuvable, connexion refusée. Toute autre erreur 4xx (408, 409, 413, 418…) compte comme
+  erreur que Bird documente comme un refus à la requête (400, 401, 402, 403, 404, 421, 422),
+  serveur introuvable, connexion refusée. Toute autre erreur 4xx (408, 409, 413, 418…) et un 429 (Bird
+  ne dit pas que le message n'a pas été traité) comptent comme
   « a pu partir ». Un redémarrage ne remet donc pas le compte à zéro. Au démarrage, un envoi attend la
   lecture de `/data` (3 secondes au plus) ; une entrée abîmée de `/data` compte comme un message envoyé
   à cet instant. Quand `/data` est illisible, trop lent, ou ne peut pas être écrit (le statut le dit

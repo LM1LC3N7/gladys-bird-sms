@@ -29,6 +29,18 @@ test('GSM 7-bit or UNICODE, counted as operators bill it', () => {
   assert.equal(partsOf('ê'.repeat(71)), 2);
   assert.equal(partsOf('ê'.repeat(134)), 2);
   assert.equal(partsOf('ê'.repeat(135)), 3);
+  // A character never straddles two parts: the count is never below what is billed.
+  assert.equal(
+    partsOf('a'.repeat(152) + '€'.repeat(80)),
+    3,
+    'the euro sign at the boundary of 153',
+  );
+  assert.equal(
+    partsOf('a'.repeat(66) + '🔥'.repeat(60)),
+    3,
+    'a surrogate pair at the boundary of 67',
+  );
+  assert.equal(partsOf('a'.repeat(153), 'GSM7', 8), 2, 'the reserve counts');
   assert.equal(capacity('GSM7', 1), 160);
   assert.equal(capacity('GSM7', 10), 1530);
   assert.equal(capacity('UNICODE', 10), 670);

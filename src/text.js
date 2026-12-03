@@ -118,12 +118,27 @@ export function unitsOf(text, encoding = encodingOf(text)) {
   return n;
 }
 
-/** The number of SMS the text is billed as, `reserve` units appended after it included. */
+/**
+ * The number of SMS the text is billed as, `reserve` units appended after it
+ * included. A character (an extension one of 2 septets, an emoji of 2 UTF-16
+ * units) never straddles two parts: it starts the next one when it does not
+ * fit, so the count can be higher than units / part size, never lower.
+ */
 export function partsOf(text, encoding = encodingOf(text), reserve = 0) {
-  const units = unitsOf(text, encoding) + reserve;
   const limit = LIMITS[encoding];
-  if (units <= limit.single) return 1;
-  return Math.ceil(units / limit.part);
+  if (unitsOf(text, encoding) + reserve <= limit.single) return 1;
+  let parts = 1;
+  let used = 0;
+  const add = (cost) => {
+    if (used + cost > limit.part) {
+      parts += 1;
+      used = 0;
+    }
+    used += cost;
+  };
+  for (const ch of text) add(encoding === 'UNICODE' ? ch.length : gsmCost(ch));
+  for (let i = 0; i < reserve; i += 1) add(1);
+  return parts;
 }
 
 /** The room of `maxParts` SMS (10 parts at most). */

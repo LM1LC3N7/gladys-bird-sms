@@ -364,6 +364,22 @@ test('429: Retry-After followed within 60 s .. 6 h', async () => {
   }
 });
 
+test('429: the message may have left: its slot is kept and it is never sent again', async () => {
+  const ctx = await setup({
+    config: { ...ONE, max_sms_per_day: 1 },
+    handler: () => json({}, 429, { 'retry-after': '120' }),
+  });
+  const ack = await ctx.scene({ text: 'x' });
+  assert.equal(ack.success, false);
+  assert.match(ack.error, /without confirmation/);
+  assert.equal(sendsOf(ctx.store).length, 1, 'the slot is kept in /data');
+  ctx.api.handler = undefined;
+  await ctx.wait(121 * SECOND);
+  assert.match((await ctx.scene({ text: 'y' })).error, /limit|cap|24/i, 'the cap still counts it');
+  assert.equal(ctx.api.requests.length, 1, 'nothing is sent again');
+  await ctx.app.stop();
+});
+
 test('401 on a send: never sent again by a scene; a button success lifts it', async () => {
   const store = createMemoryStore();
   const ctx = await setup({ store, handler: () => birdError(401, 'AuthenticationError') });

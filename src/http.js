@@ -6,11 +6,13 @@
 //
 // Every failure says whether the message may have left (`sent`):
 //   - 'no'    : nothing was taken: a status Bird documents as a refusal at
-//               request time (400, 401, 402, 403, 404, 421, 422, 429), a
+//               request time (400, 401, 402, 403, 404, 421, 422), a
 //               redirect, a name or connection refused before the request
 //               left;
 //   - 'maybe' : the request may have reached Bird (a timeout, a connection
-//               cut, a 5xx, any other 4xx (408, 409, 413, a relay's 499...),
+//               cut, a 5xx, a 429 (the rate-limit guide does not say the
+//               request was left unprocessed: an abuse protection answers it
+//               too), any other 4xx (408, 409, 413, a relay's 499...),
 //               a 2xx that does not read or carries a status this module does
 //               not know). Such a send is never tried again: a second try
 //               could be a second paid message.
@@ -197,8 +199,11 @@ export async function request(
   if (status >= 300 && status < 400) throw new SendError('redirect', { status });
   if (status === 429) {
     const served = Date.parse(response.headers?.get?.('date') ?? '');
+    // Not documented as a refusal of the message: counted, never sent again,
+    // but the pause and Retry-After still apply (onFailure reads the code).
     throw new SendError('rate_limited', {
       status,
+      sent: unknown,
       retryAfter: retryAfterMs(
         response.headers?.get?.('retry-after'),
         Number.isFinite(served) ? served : now(),

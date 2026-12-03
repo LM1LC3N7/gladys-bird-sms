@@ -24,5 +24,5 @@ the notes of the version's GitHub Release.
   restart, with a spare budget of 2 parts while `/data` cannot keep it; a maximum number of parts per
   message (1 to 10, the text cut beyond); GSM 7-bit or Unicode chosen per text, accents kept or
   simplified.
-- A message that may have left is never tried again; one request at a time; a pause after a 429 or a
+- A message that may have left (a 429 included: Bird does not say it was left unprocessed) is never tried again; one request at a time; a pause after a 429 or a
   5xx; a key refused for sending is not used again by a scene until it changes or a button succeeds.
