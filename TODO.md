@@ -78,6 +78,8 @@
 - [ ] A mutant on the 24 h window measured with the real clock (`realclock.test.js` is outside the
       mutants because of its duration; mutant 1 already kills a halved window).
 
+- Review r2 minor (`_lots/lot27/reviews/bird-sms-r2.md`): `prepareText` (`src/text.js:140-162`) cuts at 153 × maxParts without simulating the split, so a long text with €, [ ], { } or an emoji at a boundary can be counted `max_parts` + 1; cut while `partsOf(cut + "...") > maxParts`, with a test.
+
 ## Ideas
 
 - A `communication` channel (send-only, `contact_schema` per user) once the core lets a channel refuse
