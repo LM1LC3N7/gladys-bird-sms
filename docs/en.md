@@ -1,61 +1,158 @@
-# Demo Devices Template
+# Bird SMS for Gladys Assistant
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+**Unofficial**, not affiliated with Bird. Never tested with a real Bird account: the API format comes
+from the public Bird platform documentation (`bird.com/docs`, read on 3 December 2026); the tests run
+against a fake server built from it.
 
-## What you get
+This integration sends SMS from your Gladys scenes through your own [Bird](https://bird.com/) workspace
+(formerly MessageBird). Each message is paid from your Bird wallet.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- **Send only**: nothing is received, no reply is read.
+- A message leaves only from the **scene action** "Send an SMS (Bird)" or a click on the "Send a test
+  SMS" button. Nothing at start, on a reconnection, nor when you save the configuration.
+- Messages go **only to the allowed numbers** typed in the configuration.
+
+## Which Bird API
+
+Bird has three generations of API. This integration uses the current platform
+(`https://us1.platform.bird.com` or `https://eu1.platform.bird.com`, `POST /v1/sms/messages`, keys
+starting with `bk_`), the only one a new account gets: sign-ups on the previous platform (app.bird.com,
+"Channels API" on `api.bird.com`) are closed, and the MessageBird API (`rest.messagebird.com`, "AccessKey"
+keys) belongs to older MessageBird accounts. A key of one platform does not work on another.
+
+## Before you start
+
+1. Create a workspace on [bird.com](https://bird.com/) and top up its wallet.
+2. In the Bird dashboard: enable the **destination countries** for SMS (Bird refuses a country that is
+   not enabled), and add a **sender** (an alphanumeric name where the country allows it, or a number of
+   your workspace), or a **messaging profile** that gives one.
+3. Create an **API key** with the `sms` scope in **write** (add `sms` in read if you want the "Check
+   the key" button to read the SMS log). Copy it: Bird shows it once. It starts with `bk_us1_` or
+   `bk_eu1_`, the region it belongs to.
+4. In Gladys, install the integration, type the key, the allowed numbers and the sender (or the
+   messaging profile), save.
+5. Click **Check the key**: Bird says whether it accepts the key. This button sends no message.
+6. If you like, click **Send a test SMS** (one paid SMS, counted in the cap) to the first allowed number
+   or to another allowed number.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Setting                   | Role                                                                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bird API key              | `bk_us1_…` or `bk_eu1_…`. Kept by Gladys in its database, never shown again, sent only to Bird (`Authorization: Bearer` header, to the host of its region). |
+| Allowed numbers           | Required. The only numbers messages may go to, international format, separated by commas, 10 at most.                                                       |
+| Sender                    | An alphanumeric sender (3 to 11 letters or digits, at least one letter) or a number with + of your workspace. Empty: the sender of the messaging profile.   |
+| Messaging profile         | Optional: the id of a Bird messaging profile. Needed when the key is limited to some profiles, or when the sender is empty. One of the two is required.     |
+| Maximum SMS per 24 hours  | Safety cap, 1 to 200 (20 by default). See below.                                                                                                            |
+| Maximum parts per message | 1 to 10 (3 by default): beyond, the text is cut and ends with "...".                                                                                        |
+| Accents                   | "Keep them" (default) or "Simplify" (see below).                                                                                                            |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Every message is sent with `category: "transactional"` (alerts of a home) and `reference: "gladys"`
+(visible and filterable in the Bird SMS log).
 
-## Actions
+### Numbers accepted
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Only the international format: `+` or `00`, then the country code and the number (8 to 15 digits), for
+example `+33 6 12 34 56 78`, `0044 7700 900123`. A national number (`06 12 34 56 78`) is refused: the
+module serves every country and cannot guess which one. Spaces, dots, dashes and brackets are ignored.
 
-## Scenes
+A number is never written whole in the logs nor in the messages: only the first 3 and the last 2 digits
+show (`+336******78`).
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## The scene action
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+"Send an SMS (Bird)" has two fields:
 
-## Dashboard
+- **Text** (required): Gladys replaces the scene variables in it.
+- **Numbers** (optional): some of the allowed numbers, separated by commas; empty, all of them. A number
+  outside the list, or a value that is not text (a list, a number), refuses the whole action (nothing
+  is sent).
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+Outputs, for the following actions of the scene:
 
-## Troubleshooting
+- `sent`: SMS accepted by Bird;
+- `not_sent`: recipients not reached (refused, not tried, or without confirmation);
+- `message_ids`: Bird ids of the accepted messages (`sms_…`), separated by commas;
+- `truncated`: true when the text was cut.
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+When nothing is accepted, the action fails with the reason in the scene log ("Nothing sent: the cap of
+SMS per 24 hours is reached", …); the scene goes on. Recipients are served one after the other, one
+request each: a number refused by Bird (a 400 or 422, `SMSDestinationNotEnabled`) does not stop the
+next one; a refused key (401), an empty wallet (402), refused rights (403), a key of another region
+(421), a daily spend limit reached, a pause, a failure or a timeout stop the next ones.
+
+Gladys gives an action one minute, its own wait for the connection included; the module takes 40
+seconds of it. A request lasts 10 seconds at most; a recipient with less than 16.5 seconds left (the
+request and the two `/data` writes around it) is not tried.
+
+## The safeguards
+
+- **Allowed numbers only**: a number outside the list is refused before any request. The list is read
+  again just before each request: a number removed while its message waits is not sent.
+- **Daily cap** (rolling 24 hours): a send that would bring the SMS parts billed over the last 24 hours
+  above the setting is refused (a 2-part text counts 2, each recipient counts). The number of parts is
+  the one the module computes; when Bird announces more in its answer (`segments.count`), the count is
+  raised afterwards. A message is counted and written to `/data` before its request leaves; it is
+  given back only when Bird surely did not take it: an error Bird documents as a refusal at request
+  time (400, 401, 402, 403, 404, 421, 422, 429), server not found, connection refused. Any other 4xx
+  error (408, 409, 413, 418…) counts as "may have left". A restart therefore does not reset the count.
+  At start, a send waits for `/data` to be read (3 seconds at most); a damaged entry of `/data` counts
+  as a message sent at that moment. When `/data` is unreadable, too slow, or cannot be written (the
+  status says so in each case), a spare budget counted in memory applies: 2 SMS parts per 24 hours at
+  most; past it, nothing leaves until `/data` reads and writes again. A restart in that state starts
+  this spare budget again. A `/data` that does not exist yet (first start) gives the normal cap.
+- **Never tried again** when a message may have left (timeout, connection cut, 5xx error, an answer
+  that does not read or with a message status this module does not know, such as `rejected`): a second
+  try could be a second paid message. The result says "sent without confirmation". Each message also
+  carries its own `Idempotency-Key`, so a request repeated by a relay is not billed twice by Bird.
+- **One request at a time** to Bird; at most 20 jobs wait for their turn, more are refused.
+- **Pause**: after a 429 (Bird asks to slow down), the time it gives (`Retry-After`), between 60 s and
+  6 h; after a 5xx error, 60 s, doubled on each new error, 6 h at most. Nothing is sent during the
+  pause, buttons included; it is kept in `/data`.
+- **Key refused for sending** (401 on sending a message): no scene uses it any more. Two short
+  fingerprints (8 bits each, salted) are kept in `/data`, never the key. The refusal is lifted by
+  typing another key (a new key is tried even if its fingerprints match by chance), or by a success of
+  either button (which do try it). A 401 of the "Check the key" button (SMS log) does not block sending
+  by itself.
+- **Empty wallet** (402), **refused rights** (403), **key of another region** (421): the status says
+  so; the next send is tried all the same (Bird decides).
+
+## Text, accents and cost
+
+An SMS holds 160 characters of the SMS alphabet (GSM 7-bit), or 153 per part beyond. This alphabet has
+é, è, à, ù, ì, ò, Ç but **not** ê, â, î, ô, û, ë, ï, ç, œ, ’, « », nor emojis: one of them turns the
+whole text into Unicode, 70 characters per SMS (67 per part). The characters € [ ] { } ^ ~ | \ count
+twice. Bird accepts 12 parts at most; this module sends 10 at most.
+
+"Simplify" replaces ê with e, ç with c, œ with oe, ’ with ', « » with ", – with -, … with ..., the
+no-break space with a space. An emoji stays as it is.
+
+Control and invisible characters are removed, line breaks are kept.
+
+## Status
+
+The status of the integration tells: ready (with the cap), key, sender, messaging profile or allowed
+numbers missing or unreadable, region of the key unknown, key refused, pause in progress and its end
+time (UTC), empty wallet, refused rights or key of another region at the last send, configuration not
+read yet (new try after 5 s, 10 s, 30 s, 1 min, then every 5 min), `/data` unreadable or too slow,
+`/data` not written.
+
+## Data
+
+- Sent to Bird: the key (header), the number, the text, the sender or the messaging profile,
+  `category`, `reference` and a random `Idempotency-Key`.
+- Kept in `/data/bird-sms-state.json`: the time and the number of parts of the messages of the last 24
+  hours, the pause in progress, the salt and the two 8-bit fingerprints of a refused key. No key, no
+  number, no text.
+- Logs: masked numbers, the number of parts, Bird's error code and name (`E01001 ValidationError`),
+  never the text nor the key.
+
+## Limits
+
+- This is not a Gladys messaging channel: the Gladys "Send a message" action does not go through Bird.
+  On purpose: a channel would also get the Gladys system messages, as many paid messages sent without
+  a scene action.
+- Delivery reports are not followed: "accepted" means Bird took the message, not that it arrived.
+- Only the regions `us1` and `eu1` (the ones Bird publishes) are known.
+- Older MessageBird accounts (`rest.messagebird.com`) and the previous Bird platform (`api.bird.com`)
+  are not supported.
