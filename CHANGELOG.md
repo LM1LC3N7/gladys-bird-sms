@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
 ### Changed
 
 - Cover: the official logo of Bird (with its trademark notice)
@@ -33,5 +35,6 @@ the notes of the version's GitHub Release.
 - A message that may have left (a 429 included: Bird does not say it was left unprocessed) is never tried again; one request at a time; a pause after a 429 or a
   5xx; a key refused for sending is not used again by a scene until it changes or a button succeeds.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-bird-sms/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-bird-sms/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/LM1LC3N7/gladys-bird-sms/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-bird-sms/releases/tag/v0.1.1
