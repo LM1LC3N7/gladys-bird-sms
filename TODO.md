@@ -16,6 +16,7 @@
 
 ## Decisions
 
+- 2026-12-08 — Logo: permitted; https://bird.com/legal/website-terms-of-use has only a general content clause, https://bird.com/company/brand asks to use the original artwork; logo from the site header https://bird.com/images/bird-logotype-navigation.svg
 - **API chosen (2026-12-03)**: the current Bird platform (`{us1,eu1}.platform.bird.com/v1/sms/messages`,
   `bk_<region>_` keys as `Authorization: Bearer`), the only one a new account can get. Bird's own page
   "Coming from MessageBird" says new sign-ups on app.bird.com (the Channels API, `api.bird.com`) are

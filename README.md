@@ -37,3 +37,5 @@ node scripts/mutants.mjs # mutation check of the guards (use memcap)
 ```
 
 Requires Gladys 5.1.0 or later. Licence: Apache-2.0 (`LICENSE`); notices in `THIRD_PARTY_NOTICES.md`.
+
+Bird and its logo are trademarks of Bird B.V. This integration is unofficial and is not affiliated with, endorsed or sponsored by Bird B.V.

@@ -156,3 +156,5 @@ read yet (new try after 5 s, 10 s, 30 s, 1 min, then every 5 min), `/data` unrea
 - Only the regions `us1` and `eu1` (the ones Bird publishes) are known.
 - Older MessageBird accounts (`rest.messagebird.com`) and the previous Bird platform (`api.bird.com`)
   are not supported.
+
+Bird and its logo are trademarks of Bird B.V. This integration is unofficial and is not affiliated with, endorsed or sponsored by Bird B.V.

@@ -167,3 +167,5 @@ ValidationError`), jamais le texte ni la clé.
 - Seules les régions `us1` et `eu1` (celles que Bird publie) sont connues.
 - Les anciens comptes MessageBird (`rest.messagebird.com`) et la plateforme Bird précédente
   (`api.bird.com`) ne sont pas pris en charge.
+
+Bird et son logo sont des marques de Bird B.V. Cette intégration est non officielle, sans lien avec Bird B.V. ni approuvée par Bird B.V.
